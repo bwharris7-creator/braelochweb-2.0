@@ -18,12 +18,12 @@ const spaces = [
   {
     name: "Bowling Alley Room",
     blurb:
-      "Our private room, built around a table reclaimed from an old bowling lane. Doors close, popcorn machine included.",
+      "Our private room, built around a table repurposed from an old bowling lane in upstate New York. Doors close + 75″ TV included.",
     seats: "Seats 20",
     capacity: "Max 25 guests",
     fee: "$25/hr",
     image: "/images/bowling-alley.webp",
-    alt: "The Bowling Alley Room's long reclaimed-lane table with seating for twenty",
+    alt: "The Bowling Alley Room's long bowling-lane table, exposed brick, and wall-mounted TV",
   },
   {
     name: "Tap Room",
@@ -33,17 +33,17 @@ const spaces = [
     capacity: "~75 mingling",
     fee: "No rental fee",
     image: "/images/event-taproom.webp",
-    alt: "The back area of the Braeloch tap room set up for a gathering",
+    alt: "The back area of the Braeloch tap room with long communal tables and the big screen",
   },
   {
     name: "Creekside",
     blurb:
-      "Our beer garden extension along the grass and creek. Open air, string lights, room to roam — and dogs are welcome.",
+      "Our beer garden extension along the grass and East Branch of the Red Clay Creek. Open air and room to roam — and dogs are welcome.",
     seats: "Seats ~35",
     capacity: "Plenty of mingling space",
     fee: "No rental fee",
     image: "/images/creekside.webp",
-    alt: "The Creekside beer garden extension along the grass and creek",
+    alt: "The Creekside beer garden on the grass beside the East Branch of the Red Clay Creek",
   },
 ];
 
