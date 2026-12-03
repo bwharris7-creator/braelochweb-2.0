@@ -14,7 +14,9 @@
  * and phone numbers, and these backups are committed to git. Pass
  * --include-inquiries for a local-only full export (do not commit that file).
  *
- * Reading is public, so no token is required to back up.
+ * Menu and beverage content is public, so no token is required to back it up.
+ * Inquiries have private (dotted) ids: --include-inquiries needs
+ * SANITY_API_WRITE_TOKEN set, or they would be silently left out.
  */
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -29,10 +31,16 @@ const TYPES = process.argv.includes("--include-inquiries")
   ? [...CONTENT_TYPES, "eventInquiry"]
   : CONTENT_TYPES;
 
+const token = process.env.SANITY_API_WRITE_TOKEN;
+if (TYPES.includes("eventInquiry") && !token) {
+  console.error("--include-inquiries needs SANITY_API_WRITE_TOKEN (inquiries are private).");
+  process.exit(1);
+}
+
 const query = `*[_type in ${JSON.stringify(TYPES)} && !(_id in path("drafts.**"))]`;
 const url = `https://${PROJECT}.api.sanity.io/v${API}/data/query/${DATASET}?query=${encodeURIComponent(query)}`;
 
-const res = await fetch(url);
+const res = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
 if (!res.ok) {
   console.error("Query failed:", res.status, await res.text());
   process.exit(1);

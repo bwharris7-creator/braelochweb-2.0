@@ -4,18 +4,19 @@ import { apiVersion, dataset, projectId } from "@/sanity/env";
 /**
  * Private-event inquiry intake (PLAN.md Phase 3).
  * Writes an eventInquiry document to Sanity so submissions appear in /studio.
- * Requires SANITY_API_WRITE_TOKEN (server-only Editor token) — returns 503
- * with a fallback hint when unset so the form can degrade to mailto.
+ * Uses SANITY_API_WRITE_TOKEN (server-only Editor token).
+ *
+ * The dataset is public, so inquiries MUST keep a dot in their _id: Sanity
+ * hides dotted ids from unauthenticated queries. Without it, customer contact
+ * details are readable by anyone.
+ *
+ * Saving and the email alert are independent — the request succeeds if either
+ * one works, so losing the token never loses a lead.
  */
 
 const MAX = 2000;
 
 export async function POST(req: Request) {
-  const token = process.env.SANITY_API_WRITE_TOKEN;
-  if (!token || !projectId) {
-    return NextResponse.json({ error: "form-not-configured" }, { status: 503 });
-  }
-
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
   }
 
   const doc = {
+    _id: `inquiry.${crypto.randomUUID()}`,
     _type: "eventInquiry",
     name,
     email,
@@ -47,6 +49,22 @@ export async function POST(req: Request) {
     handled: false,
   };
 
+  const saved = await saveInquiry(doc).catch(() => false);
+  if (!saved) console.error("inquiry: saving to Sanity failed");
+
+  const alerted = await sendAlert(doc, saved).catch(() => false);
+  if (!alerted) console.error("inquiry: email alert failed");
+
+  if (!saved && !alerted) {
+    return NextResponse.json({ error: "delivery-failed" }, { status: 502 });
+  }
+  return NextResponse.json({ ok: true });
+}
+
+/** Save to Sanity. Resolves false when not configured or rejected. */
+async function saveInquiry(doc: { _id: string; _type: string }): Promise<boolean> {
+  const token = process.env.SANITY_API_WRITE_TOKEN;
+  if (!token || !projectId) return false;
   const res = await fetch(
     `https://${projectId}.api.sanity.io/v${apiVersion}/data/mutate/${dataset}`,
     {
@@ -55,19 +73,10 @@ export async function POST(req: Request) {
       body: JSON.stringify({ mutations: [{ create: doc }] }),
     }
   );
-
-  if (!res.ok) {
-    return NextResponse.json({ error: "storage-failed" }, { status: 502 });
-  }
-
-  // Alert the events coordinator (best-effort: the inquiry is already saved,
-  // so an email failure must never fail the submission).
-  await sendAlert(doc).catch(() => {});
-
-  return NextResponse.json({ ok: true });
+  return res.ok;
 }
 
-/** Email alert via Resend. Skips silently until RESEND_API_KEY + INQUIRY_ALERT_TO are set. */
+/** Email alert via Resend. Resolves false when not configured or rejected. */
 async function sendAlert(doc: {
   name: string;
   email: string;
@@ -80,16 +89,16 @@ async function sendAlert(doc: {
   headcount: string;
   budget: string;
   message: string;
-}) {
+}, saved: boolean): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.INQUIRY_ALERT_TO;
-  if (!apiKey || !to) return;
+  if (!apiKey || !to) return false;
   const from = process.env.INQUIRY_ALERT_FROM ?? "Braeloch Website <inquiries@braelochbrewing.beer>";
 
   const row = (label: string, value: string) =>
     value ? `<tr><td style="padding:4px 12px 4px 0;color:#6b4632;font-weight:600">${label}</td><td style="padding:4px 0">${value}</td></tr>` : "";
 
-  await fetch("https://api.resend.com/emails", {
+  const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
@@ -113,9 +122,11 @@ async function sendAlert(doc: {
             ${row("Estimated budget", doc.budget)}
           </table>
           ${doc.message ? `<p style="white-space:pre-line;border-left:3px solid #c3a126;padding-left:12px">${doc.message}</p>` : ""}
+          ${saved ? "" : `<p style="color:#6b4632;font-weight:600">This request could not be saved to the Studio. Keep this email — it is the only copy.</p>`}
           <p style="color:#6b4632;font-size:13px">Reply directly to this email to answer ${doc.name}.
           Track all inquiries in the <a href="https://braeloch.vercel.app/studio">menu &amp; inquiries editor</a> (mark handled when done).</p>
         </div>`,
     }),
   });
+  return res.ok;
 }
