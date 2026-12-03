@@ -43,7 +43,15 @@ export default defineConfig({
                     S.documentTypeListItem("beverageCategory").title("Categories"),
                   ])
               ),
-            S.documentTypeListItem("eventInquiry").title("Private Event Inquiries"),
+            // Default to newest submitted. Studio's own default is last edited,
+            // which buries new requests whenever older ones are touched.
+            S.documentTypeListItem("eventInquiry")
+              .title("Private Event Inquiries")
+              .child(
+                S.documentTypeList("eventInquiry")
+                  .title("Private Event Inquiries")
+                  .defaultOrdering([{ field: "submittedAt", direction: "desc" }])
+              ),
           ]),
     }),
   ],
