@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import OnTapNow from "@/components/OnTapNow";
 import ThisWeekend from "@/components/ThisWeekend";
+import GiftCardPromo from "@/components/GiftCardPromo";
+import { promoActive } from "@/lib/promo";
 import { site } from "@/lib/site";
 
 /**
@@ -76,6 +78,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Holiday gift card promo — hides itself after Dec 31 (src/lib/promo.ts) */}
+      {promoActive() && <GiftCardPromo />}
 
       {/* Three reasons to visit — skill's Feature Grid pattern with real photos */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">

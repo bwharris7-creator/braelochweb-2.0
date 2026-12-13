@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Content exports containing customer PII (event inquiries) — never commit
 content-backups/local-only-*.json
+
+# Design mockups and source photos (may contain photo location data)
+mockups/

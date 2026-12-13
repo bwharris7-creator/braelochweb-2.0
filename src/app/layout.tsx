@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { site } from "@/lib/site";
+import { promoHeadScript } from "@/lib/promo";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -67,7 +68,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${inter.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${inter.variable} h-full antialiased`}
+      // The promo script below may add data attributes before React hydrates.
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: promoHeadScript }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <script
           type="application/ld+json"
