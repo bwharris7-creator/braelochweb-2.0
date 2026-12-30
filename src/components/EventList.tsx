@@ -16,6 +16,7 @@ const kindColor: Record<EventKind, string> = {
   Community: "bg-loch/20 text-forest",
   "Off-Site": "bg-brick/15 text-brick",
   Event: "bg-forest/10 text-forest",
+  Closed: "bg-cranberry text-cream",
 };
 
 const HASH_PREFIX = "#event-";
@@ -242,24 +243,26 @@ function EventDialog({
                     </Meta>
                   )}
                 </div>
-                <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span className="text-charcoal/50">Add to calendar:</span>
-                  <a
-                    href={event.googleCalendarUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-forest underline-offset-2 hover:underline"
-                  >
-                    Google
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => downloadIcs(event)}
-                    className="font-semibold text-forest underline-offset-2 hover:underline"
-                  >
-                    Apple / Outlook
-                  </button>
-                </p>
+                {event.kind !== "Closed" && (
+                  <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <span className="text-charcoal/50">Add to calendar:</span>
+                    <a
+                      href={event.googleCalendarUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-forest underline-offset-2 hover:underline"
+                    >
+                      Google
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => downloadIcs(event)}
+                      className="font-semibold text-forest underline-offset-2 hover:underline"
+                    >
+                      Apple / Outlook
+                    </button>
+                  </p>
+                )}
               </div>
             </div>
 

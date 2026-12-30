@@ -1,4 +1,5 @@
-import { site } from "./site";
+import { breweryDate, isClosedOn } from "./hours";
+import { closures, site, siteEvents } from "./site";
 
 /**
  * Live events from the Common Ninja calendar (PLAN.md §3, validated 2026-07-01).
@@ -49,7 +50,7 @@ export interface EventInstance {
   kind: EventKind;
 }
 
-export type EventKind = "Live Music" | "Community" | "Off-Site" | "Event";
+export type EventKind = "Live Music" | "Community" | "Off-Site" | "Event" | "Closed";
 
 function classify(title: string, location: string | null): EventKind {
   const t = title.toLowerCase();
@@ -65,10 +66,35 @@ function classify(title: string, location: string | null): EventKind {
   return "Event";
 }
 
-const STEP_MS: Record<string, number> = {
-  daily: 24 * 60 * 60 * 1000,
-  weekly: 7 * 24 * 60 * 60 * 1000,
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const STEP_DAYS: Record<string, number> = {
+  daily: 1,
+  weekly: 7,
 };
+
+/** Brewery-time UTC offset at a given instant, in ms (EDT = -4h, EST = -5h). */
+function offsetMs(d: Date): number {
+  const name = new Intl.DateTimeFormat("en-US", {
+    timeZone: site.timezone,
+    timeZoneName: "longOffset",
+  })
+    .formatToParts(d)
+    .find((p) => p.type === "timeZoneName")?.value;
+  const m = name?.match(/GMT([+-])(\d{2}):(\d{2})/);
+  if (!m) return 0;
+  return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) * 60_000;
+}
+
+/**
+ * Move a date by whole days, keeping the same clock time at the brewery.
+ * Adding a flat 24h per day would shift repeating events by an hour whenever
+ * daylight saving time starts or ends partway through the series.
+ */
+function addDays(d: Date, days: number): Date {
+  const moved = new Date(d.getTime() + days * DAY_MS);
+  return new Date(moved.getTime() + offsetMs(d) - offsetMs(moved));
+}
 
 /** Expand a raw event into one instance per occurrence. */
 function expand(raw: RawCNEvent): EventInstance[] {
@@ -87,15 +113,37 @@ function expand(raw: RawCNEvent): EventInstance[] {
     kind: classify(raw.title, raw.location || null),
   };
 
-  const step = raw.recurringEvent ? STEP_MS[raw.recurringEvent] : undefined;
+  const step = raw.recurringEvent ? STEP_DAYS[raw.recurringEvent] : undefined;
   const count = step ? Math.min(Math.max(raw.totalRecurrings ?? 1, 1), MAX_RECURRENCES) : 1;
 
-  return Array.from({ length: count }, (_, i) => ({
+  const instances = Array.from({ length: count }, (_, i) => ({
     ...base,
     id: count > 1 ? `${raw.id}-${i}` : raw.id,
-    start: new Date(start.getTime() + i * (step ?? 0)),
-    end: end && !isNaN(end.getTime()) ? new Date(end.getTime() + i * (step ?? 0)) : null,
+    start: addDays(start, i * (step ?? 0)),
+    end: end && !isNaN(end.getTime()) ? addDays(end, i * (step ?? 0)) : null,
   }));
+  // Weekly specials don't run on days we're closed; one-off events are left alone.
+  return step ? instances.filter((e) => !isClosedOn(breweryDate(e.start))) : instances;
+}
+
+/** "Closed" entries for the events list, dropped once the day is over. */
+function closureEvents(): EventInstance[] {
+  const today = breweryDate();
+  return closures
+    .filter((c) => c.date >= today)
+    .map((c) => ({
+      id: `closed-${c.date}`,
+      title: `Closed for ${c.label}`,
+      description: c.note,
+      start: new Date(`${c.date}T17:00:00Z`), // midday, so it's the same date in brewery time
+      end: null,
+      allDay: true,
+      image: null,
+      location: null,
+      link: null,
+      linkText: null,
+      kind: "Closed" as const,
+    }));
 }
 
 /**
@@ -113,7 +161,7 @@ export async function getAllEvents(): Promise<EventInstance[] | null> {
     const items: RawCNEvent[] | undefined =
       data?.props?.pageProps?.pluginData?.data?.content?.items;
     if (!Array.isArray(items)) return null;
-    return items.flatMap(expand).sort((a, b) => a.start.getTime() - b.start.getTime());
+    return [...items.flatMap(expand), ...siteEvents.flatMap(expand), ...closureEvents()].sort((a, b) => a.start.getTime() - b.start.getTime());
   } catch {
     return null;
   }
@@ -187,7 +235,7 @@ function ymdET(d: Date): string {
 function googleCalendarUrl(e: EventInstance): string {
   const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const dates = e.allDay
-    ? `${ymdET(e.start)}/${ymdET(new Date(e.start.getTime() + STEP_MS.daily))}`
+    ? `${ymdET(e.start)}/${ymdET(addDays(e.start, 1))}`
     : `${utc(e.start)}/${utc(e.end ?? new Date(e.start.getTime() + 2 * 60 * 60 * 1000))}`;
   const params = new URLSearchParams({
     action: "TEMPLATE",
@@ -240,7 +288,8 @@ export const eventHref = (id: string) => `/events#event-${id}`;
 
 /** schema.org Event JSON-LD for SEO (PLAN.md §6). */
 export function eventsJsonLd(events: EventInstance[]) {
-  return events.map((e) => ({
+  // Closures aren't events; Google gets those from the hours data instead.
+  return events.filter((e) => e.kind !== "Closed").map((e) => ({
     "@context": "https://schema.org",
     "@type": "Event",
     name: e.title,

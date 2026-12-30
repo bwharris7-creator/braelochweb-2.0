@@ -15,6 +15,10 @@ export default async function ThisWeekend() {
     events = await getUpcomingEvents(3);
   }
 
+  // Three events, plus any "Closed" days that fall among them.
+  let shown = 0;
+  const rows = events?.filter((e) => shown < 3 && (e.kind === "Closed" || ++shown)) ?? [];
+
   return (
     <div className="rounded-xl bg-forest p-8 text-cream shadow-card">
       <div className="flex items-center justify-between gap-4">
@@ -35,7 +39,7 @@ export default async function ThisWeekend() {
         </p>
       ) : (
         <ul className="mt-5 space-y-4">
-          {events.slice(0, 3).map((e) => (
+          {rows.map((e) => (
             <li key={e.id}>
               <Link href={eventHref(e.id)} className="group flex items-baseline gap-4">
                 <span className="w-24 shrink-0 text-sm font-semibold uppercase tracking-wide text-gold">

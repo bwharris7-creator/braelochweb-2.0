@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PageHero from "@/components/PageHero";
+import HoursNotice from "@/components/HoursNotice";
 import OpenNowPill from "@/components/OpenNowPill";
 import { hoursDisplay, site } from "@/lib/site";
 
@@ -57,6 +58,7 @@ export default function VisitPage() {
                 </div>
               ))}
             </dl>
+            <HoursNotice className="mt-4 rounded-md bg-cream-dark px-4 py-3 text-center font-semibold text-forest" />
           </div>
 
           <div className="rounded-xl bg-white p-8 shadow-card">

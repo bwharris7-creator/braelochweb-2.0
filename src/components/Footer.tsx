@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HoursNotice from "./HoursNotice";
 import { hoursDisplay, nav, site } from "@/lib/site";
 
 /** Global footer (PLAN.md §4): hours, address, socials — source of truth on every page. */
@@ -34,6 +35,7 @@ export default function Footer() {
               </div>
             ))}
           </dl>
+          <HoursNotice className="mt-3 text-sm font-semibold text-gold-light" />
         </div>
 
         <div>

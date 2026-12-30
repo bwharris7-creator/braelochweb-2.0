@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
-import { site } from "@/lib/site";
+import { closures, site, specialHours } from "@/lib/site";
 import { promoHeadScript } from "@/lib/promo";
 import "./globals.css";
 
@@ -59,6 +59,21 @@ const breweryJsonLd = {
     { "@type": "OpeningHoursSpecification", dayOfWeek: ["Friday", "Saturday"], opens: "12:00", closes: "23:00" },
     { "@type": "OpeningHoursSpecification", dayOfWeek: "Sunday", opens: "12:00", closes: "20:00" },
   ],
+  specialOpeningHoursSpecification: [
+    // Google's format for "closed all day": opens and closes both 00:00.
+    ...closures.map((c) => ({ date: c.date, opens: "00:00", closes: "00:00" })),
+    ...specialHours.map((s) => ({
+      date: s.date,
+      opens: `${String(s.open).padStart(2, "0")}:00`,
+      closes: `${String(s.close).padStart(2, "0")}:00`,
+    })),
+  ].map(({ date, opens, closes }) => ({
+    "@type": "OpeningHoursSpecification",
+    validFrom: date,
+    validThrough: date,
+    opens,
+    closes,
+  })),
   sameAs: Object.values(site.social),
 };
 
