@@ -167,12 +167,12 @@ export async function getAllEvents(): Promise<EventInstance[] | null> {
   }
 }
 
-/** Upcoming events (start >= start of today, brewery time). */
+/** Upcoming events: today's and later, by brewery-time date. */
 export async function getUpcomingEvents(limit?: number): Promise<EventInstance[] | null> {
   const all = await getAllEvents();
   if (all === null) return null;
-  const startOfTodayApprox = Date.now() - 24 * 60 * 60 * 1000; // generous: keep anything from the last day
-  const upcoming = all.filter((e) => e.start.getTime() >= startOfTodayApprox);
+  const today = breweryDate();
+  const upcoming = all.filter((e) => breweryDate(e.start) >= today);
   return limit ? upcoming.slice(0, limit) : upcoming;
 }
 
