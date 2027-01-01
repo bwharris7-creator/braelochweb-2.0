@@ -11,8 +11,8 @@ import { site } from "./site";
  */
 export const giftCardPromo = {
   id: "holiday-gift-cards-2026",
-  /** When it comes down: closing time on New Year’s Eve, Dec 31, 2026 10pm Eastern (EST = UTC-5). */
-  endsAt: "2027-01-01T03:00:00Z",
+  /** First moment the offer is over: Jan 1, 2027 00:00 Eastern (EST = UTC-5). */
+  endsAt: "2027-01-01T05:00:00Z",
   /** Arryved storefront; Gift Cards is the first tab after the 21+ check. */
   shopUrl: site.orderUrl,
 } as const;
